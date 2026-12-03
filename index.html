@@ -1,0 +1,73 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c26"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Suara Audio</title>
+<style>
+:root{--bg:#e9edf0;--ink:#101c26;--mut:#5b6a76;--line:#c5cdd3;--acc:#f5b53a;--ok:#1b8a4b;--bad:#c62828}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:3;background:var(--ink);color:#fff;padding:max(12px,env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+header img{width:30px;height:30px;border-radius:8px}header b{font-size:18px}header span{margin-left:auto;font-size:12px;opacity:.75;text-align:right}
+main{padding:12px 12px 150px;max-width:640px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{flex:1;border:0;background:none;padding:16px 0;font:600 15px inherit;color:var(--mut);border-top:4px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--acc)}
+#fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--acc);color:var(--ink);font-size:34px;box-shadow:0 4px 14px #0004;z-index:4}
+.c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.m{color:var(--mut);font-size:13px}h2{margin:2px 0 0;font-size:24px}h3{margin:18px 0 8px}
+.mt{display:flex;gap:4px;margin-bottom:8px}.mt i{flex:1;height:6px;border-radius:3px;background:var(--line)}.mt i.f{background:var(--acc)}
+.s,input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #aab5bd;border-radius:10px;background:#fff;color:var(--ink)}.s{margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-top:10px}label input,label textarea{margin-top:4px;color:var(--ink)}
+.seg{display:flex;gap:6px;margin:10px 0;overflow-x:auto}.seg button{flex:1;white-space:nowrap;padding:10px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font:inherit;font-size:14px}.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.b{display:inline-block;text-align:center;text-decoration:none;color:var(--ink);padding:13px 16px;border:1px solid var(--ink);border-radius:10px;background:#fff;font:600 15px inherit;flex:1}.b.p{background:var(--ink);color:#fff}.b.x{color:var(--bad);border-color:var(--bad)}
+.r{display:flex;gap:8px;margin-top:12px}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .c{margin:0 0 10px}
+.q{display:flex;align-items:center;gap:10px}.q button,.ic{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:22px}.q b{min-width:26px;text-align:center;font-size:18px}.q.lo b{color:var(--bad)}.ic{width:36px;height:36px;font-size:15px}
+dialog{border:0;border-radius:16px;width:min(92vw,480px);padding:18px;max-height:90vh;color:var(--ink)}dialog::backdrop{background:#0008}dialog h3{margin-top:0}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><b>Suara Audio</b><span id="sub"></span></header>
+<main id="v"></main><button id="fab" aria-label="Tambah">+</button>
+<nav><button data-t="kerja">Pekerjaan</button><button data-t="stok">Stok</button><button data-t="uang">Uang</button></nav>
+<dialog id="d"></dialog>
+<script>
+const K="audio21v2",$=s=>document.querySelector(s),D=$("#d");
+let db=JSON.parse(localStorage.getItem(K)||'{"jobs":[],"items":[],"exp":[]}'),tab="kerja",q="",flt=-1,mo=new Date().toISOString().slice(0,7);
+const ST=["Antri","Dikerjakan","Selesai","Diambil"];
+const save=()=>{localStorage.setItem(K,JSON.stringify(db));draw()};
+const rp=n=>"Rp "+(+n||0).toLocaleString("id-ID");
+const td=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const paid=j=>j.pay.reduce((a,p)=>a+p.a,0),fv=x=>$("#f"+x).value;
+const open=h=>{D.innerHTML=h;D.showModal()};
+const btns=(ok)=>`<div class="r"><button class="b" onclick="D.close()">Batal</button><button class="b p" onclick="${ok}">Simpan</button></div>`;
+function draw(){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));
+ $("#sub").innerHTML=`${db.jobs.filter(j=>j.st<3).length} pekerjaan aktif<br>Piutang ${rp(db.jobs.reduce((s,j)=>s+Math.max(0,j.total-paid(j)),0))}`;
+ if(tab=="uang")return uang();
+ $("#v").innerHTML=`<input id="fsq" class="s" type="search" placeholder="${tab=="kerja"?"Cari nama / plat / mobil":"Cari barang"}" value="${e(q)}" oninput="q=this.value;list()">`+(tab=="kerja"?`<div class="seg">${["Semua",...ST].map((x,i)=>`<button class="${flt==i-1?"on":""}" onclick="flt=${i-1};draw()">${x}</button>`).join("")}</div>`:"")+`<div id="l"></div>`;list()}
+function list(){const k=q.toLowerCase();
+ const r=tab=="kerja"?db.jobs.filter(j=>(flt<0||j.st==flt)&&(j.name+j.car+j.plate).toLowerCase().includes(k)).map(j=>{const s=j.total-paid(j);return `<div class="c" onclick="job('${j.id}')"><div class="mt">${[0,1,2,3].map(i=>`<i class="${i<=j.st?"f":""}"></i>`).join("")}</div><b>${e(j.name)}</b> <span class="m">${e(j.car)} ${e(j.plate)}</span><div class="m">${ST[j.st]} · ${s>0?"sisa "+rp(s):"lunas"}</div></div>`})
+ :db.items.filter(i=>i.name.toLowerCase().includes(k)).map(i=>`<div class="c rw"><div onclick="itemForm('${i.id}')"><b>${e(i.name)}</b><div class="m">Jual ${rp(i.sell)} · beli ${rp(i.buy)}</div></div><div class="q ${i.qty<=i.min?"lo":""}"><button onclick="adj('${i.id}',-1)">−</button><b>${i.qty}</b><button onclick="adj('${i.id}',1)">+</button></div></div>`);
+ $("#l").innerHTML=r.join("")||`<p class="m">Belum ada data. Ketuk + untuk menambah.</p>`}
+function uang(){const inc=db.jobs.flatMap(j=>j.pay).filter(p=>p.d.startsWith(mo)).reduce((s,p)=>s+p.a,0),ex=db.exp.filter(x=>x.d.startsWith(mo)),out=ex.reduce((s,x)=>s+x.a,0);
+ $("#v").innerHTML=`<input type="month" class="s" value="${mo}" onchange="mo=this.value;draw()"><div class="g"><div class="c"><span class="m">Masuk</span><br><b>${rp(inc)}</b></div><div class="c"><span class="m">Keluar</span><br><b>${rp(out)}</b></div></div><div class="c"><span class="m">Laba bulan ini</span><h2>${rp(inc-out)}</h2></div><h3>Pengeluaran</h3>${ex.map(x=>`<div class="c rw"><div>${e(x.desc)}<div class="m">${x.d}</div></div><div>${rp(x.a)} <button class="ic" onclick="del('exp','${x.id}')">✕</button></div></div>`).join("")||'<p class="m">Belum ada pengeluaran.</p>'}<h3>Cadangan data</h3><p class="m">Data tersimpan di hp ini. Simpan cadangan secara berkala.</p><div class="r"><button class="b" onclick="bak()">Simpan cadangan</button><label class="b" style="margin:0;color:var(--ink);font-size:15px">Pulihkan<input type="file" accept=".json" hidden onchange="imp(this)"></label></div>`}
+function jobForm(id){const j=db.jobs.find(x=>x.id==id)||{};open(`<h3>${j.id?"Ubah pekerjaan":"Pekerjaan baru"}</h3><label>Nama pelanggan<input id="fn" value="${e(j.name)}"></label><label>No. WhatsApp<input id="fp" type="tel" value="${e(j.phone)}"></label><label>Mobil<input id="fc" value="${e(j.car)}" placeholder="Avanza 2018"></label><label>Plat<input id="fpl" value="${e(j.plate)}"></label><label>Pekerjaan<textarea id="fo">${e(j.note)}</textarea></label><label>Total biaya<input id="ft" type="number" inputmode="numeric" value="${j.total||""}"></label>${btns(`saveJob('${j.id||""}')`)}`)}
+function saveJob(id){const n=fv("n").trim();if(!n)return alert("Isi nama pelanggan");const o={name:n,phone:fv("p"),car:fv("c"),plate:fv("pl").toUpperCase(),note:fv("o"),total:+fv("t")||0};
+ if(id)Object.assign(db.jobs.find(j=>j.id==id),o);else db.jobs.unshift({id:uid(),st:0,pay:[],date:td(),...o});D.close();save()}
+function wa(j){let p=j.phone.replace(/\D/g,"");if(p[0]=="0")p="62"+p.slice(1);const m=j.st>=2?`Halo ${j.name}, mobil ${j.car} ${j.plate} sudah selesai dan siap diambil.`:`Halo ${j.name}, mobil ${j.car} ${j.plate} sedang kami kerjakan.`;return `https://wa.me/${p}?text=${encodeURIComponent(m)}`}
+function job(id){const j=db.jobs.find(x=>x.id==id),s=j.total-paid(j);
+ open(`<h3>${e(j.name)}</h3><p class="m">${e(j.car)} ${e(j.plate)}</p><p>${e(j.note)}</p><div class="seg">${ST.map((x,i)=>`<button class="${i==j.st?"on":""}" onclick="setSt('${id}',${i})">${x}</button>`).join("")}</div><p>Total ${rp(j.total)}<br>Dibayar ${rp(paid(j))}<br><b>${s>0?"Sisa "+rp(s):"Lunas"}</b></p><div class="r"><input id="fa" type="number" inputmode="numeric" placeholder="Jumlah bayar"><button class="b p" style="flex:none" onclick="pay('${id}')">Catat</button></div><div class="r">${j.phone?`<a class="b" href="${wa(j)}">WhatsApp</a>`:""}<button class="b" onclick="jobForm('${id}')">Ubah</button><button class="b x" onclick="del('jobs','${id}')">Hapus</button></div><div class="r"><button class="b" onclick="D.close()">Tutup</button></div>`)}
+function setSt(id,i){db.jobs.find(x=>x.id==id).st=i;save();job(id)}
+function pay(id){const a=+fv("a");if(!a)return;db.jobs.find(x=>x.id==id).pay.push({d:td(),a});save();job(id)}
+function itemForm(id){const i=db.items.find(x=>x.id==id)||{};open(`<h3>${i.id?"Ubah barang":"Barang baru"}</h3><label>Nama barang<input id="fn" value="${e(i.name)}"></label><label>Jumlah stok<input id="fq" type="number" inputmode="numeric" value="${i.qty??""}"></label><label>Batas stok menipis<input id="fm" type="number" inputmode="numeric" value="${i.min??2}"></label><label>Harga beli<input id="fb" type="number" inputmode="numeric" value="${i.buy||""}"></label><label>Harga jual<input id="fs" type="number" inputmode="numeric" value="${i.sell||""}"></label>${btns(`saveItem('${i.id||""}')`)}${i.id?`<div class="r"><button class="b x" onclick="del('items','${i.id}')">Hapus barang</button></div>`:""}`)}
+function saveItem(id){const n=fv("n").trim();if(!n)return alert("Isi nama barang");const o={name:n,qty:+fv("q")||0,min:+fv("m")||0,buy:+fv("b")||0,sell:+fv("s")||0};
+ if(id)Object.assign(db.items.find(i=>i.id==id),o);else db.items.unshift({id:uid(),...o});D.close();save()}
+function adj(id,d){const i=db.items.find(x=>x.id==id);i.qty=Math.max(0,i.qty+d);save()}
+function expForm(){open(`<h3>Pengeluaran baru</h3><label>Keterangan<input id="fn" placeholder="Listrik, makan, beli kabel"></label><label>Jumlah<input id="fa" type="number" inputmode="numeric"></label>${btns("saveExp()")}`)}
+function saveExp(){const a=+fv("a"),n=fv("n").trim();if(!n||!a)return alert("Isi keterangan dan jumlah");db.exp.unshift({id:uid(),d:td(),desc:n,a});D.close();save()}
+function del(c,id){if(!confirm("Hapus data ini?"))return;db[c]=db[c].filter(x=>x.id!=id);D.close();save()}
+function bak(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="suara-audio-cadangan-"+td()+".json";a.click()}
+function imp(i){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.jobs||!x.items||!x.exp)throw 0;if(confirm("Ganti semua data dengan cadangan ini?")){db=x;save()}}catch{alert("File cadangan tidak valid")}};r.readAsText(i.files[0])}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;q="";draw()});
+$("#fab").onclick=()=>({kerja:jobForm,stok:itemForm,uang:expForm})[tab]();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+draw();
+</script></body></html>
